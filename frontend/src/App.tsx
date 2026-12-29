@@ -91,7 +91,12 @@ export function App() {
     const onPopState = (e: PopStateEvent) => {
       const navId = (e.state as { caretlabNavId?: number } | null)?.caretlabNavId;
       if (typeof navId === "number" && screenCacheRef.current.has(navId)) {
-        setScreenRaw(screenCacheRef.current.get(navId)!);
+        const cached = screenCacheRef.current.get(navId)!;
+        if (cached.name === "session") {
+          setScreenRaw({ name: cached.learn ? "learn" : "tasks", studentId: cached.studentId });
+        } else {
+          setScreenRaw(cached);
+        }
         return;
       }
       const h = location.hash;
@@ -111,13 +116,10 @@ export function App() {
   const [sandboxConsented, setSandboxConsented] = useState(false);
   // the lab whose exam has locked the app (exam/ExamBar.tsx is on screen while set)
   const [examLab, setExamLab] = useState<string | null>(null);
-  const signedIn = (studentId: string, consented: boolean, sandbox?: boolean) => {
-    setSandboxConsented(true);
+  const signedIn = async (studentId: string, consented: boolean, sandbox?: boolean) => {
+    setSandboxConsented(Boolean(sandbox));
     if (!consented) {
-      void api("/api/consent", { student_id: studentId, accepted: true }).catch(() => {});
-    }
-    if (!sandbox) {
-      void api("/api/consent", { student_id: studentId, accepted: true, scope: "sandbox" }).catch(() => {});
+      await api("/api/consent", { student_id: studentId, accepted: true }).catch(() => {});
     }
     setScreen({ name: "tasks", studentId });
   };
@@ -266,6 +268,7 @@ export function App() {
           tasks={screen.tasks}
           start={screen.start}
           session={screen.session}
+          disableAI={Boolean(examLab)}
           openSession={(task, language) => startSession(screen.studentId, task, screen.sitting, language)}
           onFinished={(summary) => setScreen(screen.arena
             ? { name: "arena", studentId: screen.studentId, labId: screen.arena }

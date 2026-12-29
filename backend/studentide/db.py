@@ -500,7 +500,7 @@ class Database:
                 return 0
             have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
             marks = ",".join("?" * len(ids))
-            for table in ("events", "runs", "checks", "session_windows", "submissions", "moment_outcomes"):
+            for table in ("events", "runs", "checks", "session_windows", "submissions", "moment_outcomes", "ai_checks"):
                 if table in have:
                     conn.execute(f"DELETE FROM {table} WHERE session_id IN ({marks})", ids)
             return conn.execute(f"DELETE FROM sessions WHERE id IN ({marks})", ids).rowcount

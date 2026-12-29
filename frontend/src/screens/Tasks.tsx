@@ -72,17 +72,17 @@ export function Tasks({
     setDrillBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/ai/micro-drill", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          student_id: studentId,
-          language: drillLang,
-          weakness: progress?.topWeakness ?? "logic",
-        }),
+      const d = await api<{
+        id: string;
+        title: string;
+        prompt: string;
+        starterCode: string;
+        sampleInput: string;
+      }>("/api/ai/micro-drill", {
+        student_id: studentId,
+        language: drillLang,
+        weakness: progress?.topWeakness ?? "logic",
       });
-      const d = await res.json();
-      if (!res.ok) throw new Error(d.detail || "Could not generate drill.");
       const drillTask: Task = {
         id: d.id,
         title: d.title,
@@ -103,9 +103,7 @@ export function Tasks({
     Promise.all([
       api<Task[]>("/api/tasks"),
       api<Lab[]>(`/api/students/${encodeURIComponent(studentId)}/labs`),
-      fetch(`/api/ai/progress/${encodeURIComponent(studentId)}`)
-        .then((r) => (r.ok ? (r.json() as Promise<ProgressData>) : null))
-        .catch(() => null),
+      api<ProgressData | null>(`/api/ai/progress/${encodeURIComponent(studentId)}`).catch(() => null),
     ]).then(
       ([t, l, p]) => {
         setLabs(l);

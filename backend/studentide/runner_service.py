@@ -1,7 +1,7 @@
 """The code runner as its own small service, for deployments.
 
 Student programs run here, in a container that holds no database, no
-secrets and has no route to the internet (see deploy/docker-compose.yml).
+secrets and has no route to the internet.
 The main server sends code over the internal network when
 $STUDENTIDE_RUNNER_URL is set (runner.run / runner.run_many).
 
@@ -10,12 +10,17 @@ $STUDENTIDE_RUNNER_URL is set (runner.run / runner.run_many).
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+import hmac
+import os
+import threading
+
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from . import runner
 
-app = FastAPI(title="Scribelab runner")
+app = FastAPI(title="CaretLab runner")
+_SEM = threading.Semaphore(int(os.environ.get("RUNNER_CONCURRENCY", "8")))
 
 
 class RunIn(BaseModel):
@@ -25,8 +30,14 @@ class RunIn(BaseModel):
 
 
 @app.post("/run")
-def run(body: RunIn) -> dict:
-    return runner.serve_many(body.code, body.language, body.inputs)
+def run(body: RunIn, request: Request) -> dict:
+    expected = os.environ.get("STUDENTIDE_RUNNER_TOKEN", "").strip()
+    if expected:
+        got = request.headers.get("X-Runner-Token", "")
+        if not hmac.compare_digest(got, expected):
+            raise HTTPException(401, "invalid runner token")
+    with _SEM:
+        return runner.serve_many(body.code, body.language, body.inputs)
 
 
 @app.get("/health")

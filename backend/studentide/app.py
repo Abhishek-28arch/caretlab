@@ -372,6 +372,26 @@ def create_app(db_path: str | Path | None = None, admin_token: str | None = None
             task_id = q["id"]
         elif body.task_id in TASK_IDS:
             task_id = body.task_id
+            t_meta = next((t for t in TASKS if t["id"] == task_id), None)
+            if t_meta:
+                question = {
+                    "id": task_id,
+                    "lab_id": None,
+                    "title": t_meta["title"],
+                    "language": t_meta.get("language", "python"),
+                }
+        elif body.task_id.startswith("drill-"):
+            drill = ai_mentor.get_drill(db, body.task_id, sid)
+            if drill is None:
+                raise HTTPException(400, "unknown drill")
+            task_id = body.task_id
+            context = learn.CONTEXT
+            question = {
+                "id": drill["id"],
+                "lab_id": None,
+                "title": drill["title"],
+                "language": drill["language"],
+            }
         else:
             raise HTTPException(400, "unknown task")
         if staff:

@@ -4,18 +4,42 @@ services:
     container_name: caretlab-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: caretlab
-      POSTGRES_USER: caretlab
-      POSTGRES_PASSWORD: caretlab_pg_pass
+      POSTGRES_USER: ${POSTGRES_USER:-caretlab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-caretlab_pg_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-caretlab}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
-      - caretlab_pgdata:/var/lib/postgresql/data
+      - caretlab_pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U caretlab -d caretlab"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-caretlab} -d ${POSTGRES_DB:-caretlab}"]
       interval: 5s
-      timeout: 3s
+      timeout: 5s
       retries: 10
 
+  runner:
+    image: python:3.12-slim
+    container_name: caretlab-runner
+    restart: unless-stopped
+    working_dir: /app/backend
+    command: ["uvicorn", "studentide.runner_service:app", "--host", "0.0.0.0", "--port", "8001"]
+    volumes:
+      - ./backend:/app/backend:ro
+    read_only: true
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,size=128m
+    pids_limit: 64
+    mem_limit: 512m
+    user: "65534:65534"
+    environment:
+      STUDENTIDE_RUNNER_TOKEN: ${STUDENTIDE_RUNNER_TOKEN:-}
+      RUNNER_CONCURRENCY: "8"
+    networks:
+      - runner_internal
+
+networks:
+  runner_internal:
+    internal: true
+
 volumes:
-  caretlab_pgdata:
+  caretlab_pg_data:

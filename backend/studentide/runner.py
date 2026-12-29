@@ -104,7 +104,11 @@ def _exec(argv: list[str], work: str, stdin: str, env: dict, timeout: float, mem
             os.killpg(proc.pid, 9)
         except (ProcessLookupError, PermissionError, AttributeError):
             proc.kill()
-        out, err = proc.communicate()
+        try:
+            out, err = proc.communicate(timeout=2)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            out, err = proc.communicate()
         return out, err + f"\nTimeout: program ran longer than {timeout:g}s and was stopped".encode(), None
 
 
@@ -161,7 +165,7 @@ class Program:
             self.failed = RunResult("", f"{LANGUAGES[self.language]['label']} is not installed on this server", 127, 0.0, "Unavailable")
         elif compile_ is not None:
             start = time.perf_counter()
-            _, cerr, cexit = _exec(compile_, self.work, "", self.env, COMPILE_TIMEOUT_S, memory=False)
+            _, cerr, cexit = _exec(compile_, self.work, "", self.env, COMPILE_TIMEOUT_S, memory=True)
             self.compile_ms = (time.perf_counter() - start) * 1000
             if cexit != 0:
                 self.failed = RunResult("", _clip(self._strip(cerr)), cexit, self.compile_ms,
@@ -197,8 +201,11 @@ def run_many(code: str, language: str, inputs: list[str]) -> tuple[RunResult | N
 
 def _remote(code: str, language: str, inputs: list[str]) -> tuple[RunResult | None, list[RunResult], float]:
     url = os.environ["STUDENTIDE_RUNNER_URL"].rstrip("/") + "/run"
-    req = urllib.request.Request(url, json.dumps({"code": code, "language": language, "inputs": inputs}).encode(),
-                                 {"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    tok = os.environ.get("STUDENTIDE_RUNNER_TOKEN", "").strip()
+    if tok:
+        headers["X-Runner-Token"] = tok
+    req = urllib.request.Request(url, json.dumps({"code": code, "language": language, "inputs": inputs}).encode(), headers)
     try:
         with urllib.request.urlopen(req, timeout=COMPILE_TIMEOUT_S + TIMEOUT_S * len(inputs) + 15) as res:
             body = json.loads(res.read())

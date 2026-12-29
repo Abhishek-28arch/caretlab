@@ -398,22 +398,30 @@ function QuestionForm({ index, initial, harness, livePrompt, onSave, onCancel, o
     if (!topic || aiBusy) return;
     setAiBusy(true);
     try {
-      const res = await fetch("/api/ai/generate-lab-question", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, language: anyLanguage ? lang : "python", difficulty: "beginner" }),
+      const d = await send<{
+        title?: string;
+        prompt?: string;
+        starter_code?: string;
+        sample_input?: string;
+        tests?: QuestionFields["tests"];
+      }>("POST", "/api/ai/generate-lab-question", {
+        topic,
+        language: anyLanguage ? lang : "python",
+        difficulty: "beginner",
       });
-      const d = await res.json();
-      if (res.ok) {
-        setF((p) => ({
-          ...p,
-          title: d.title || p.title,
-          prompt: d.prompt || p.prompt,
-          starter_code: d.starter_code ?? p.starter_code,
-          sample_input: d.sample_input ?? p.sample_input,
-          tests: Array.isArray(d.tests) && d.tests.length > 0 ? d.tests : p.tests,
-        }));
-      }
+      setF((p) => ({
+        ...p,
+        title: d.title || p.title,
+        prompt: d.prompt || p.prompt,
+        starter_code: anyLanguage ? p.starter_code : (d.starter_code ?? p.starter_code),
+        ...(anyLanguage && d.starter_code !== undefined
+          ? { variants: { ...p.variants, [lang]: { harness: p.variants?.[lang]?.harness ?? "", starter_code: d.starter_code } } }
+          : {}),
+        sample_input: d.sample_input ?? p.sample_input,
+        tests: Array.isArray(d.tests) && d.tests.length > 0 ? d.tests : p.tests,
+      }));
+    } catch {
+      // handled silently in form
     } finally {
       setAiBusy(false);
     }

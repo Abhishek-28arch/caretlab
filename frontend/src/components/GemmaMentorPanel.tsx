@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Cpu, Send, Sparkles } from "lucide-react";
+import { api } from "../api";
 import { Button } from "../ui";
 
 export interface GemmaMentorPanelProps {
   getCode: () => string;
   language: string;
   terminalOutput: string;
+  hasError?: boolean;
   taskId: string;
   taskTitle: string;
   taskPrompt: string;
@@ -41,6 +43,7 @@ export function GemmaMentorPanel({
   getCode,
   language,
   terminalOutput,
+  hasError = false,
   taskId,
   taskTitle,
   taskPrompt,
@@ -60,9 +63,7 @@ export function GemmaMentorPanel({
   const [quality, setQuality] = useState<QualityReview | null>(null);
   const [reviewingQuality, setReviewingQuality] = useState(false);
 
-  const hasTerminalError = /(Error|Exception|Traceback|Segmentation fault|error:|failed)/i.test(
-    terminalOutput,
-  );
+  const hasTerminalError = hasError;
 
   async function handleQualityReview() {
     const code = getCode();
@@ -70,19 +71,15 @@ export function GemmaMentorPanel({
     setReviewingQuality(true);
     setDiagError(null);
     try {
-      const res = await fetch("/api/ai/review-quality", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code,
-          language,
-          task_title: taskTitle,
-          task_prompt: taskPrompt,
-        }),
+      const data = await api<QualityReview>("/api/ai/review-quality", {
+        code,
+        language,
+        task_title: taskTitle,
+        task_prompt: taskPrompt,
+        session_id: sessionId,
+        student_id: studentId,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Could not review quality.");
-      setQuality(data as QualityReview);
+      setQuality(data);
     } catch (err) {
       setDiagError(err instanceof Error ? err.message : "Failed to review quality.");
     } finally {
@@ -96,25 +93,17 @@ export function GemmaMentorPanel({
     setChecking(true);
     setDiagError(null);
     try {
-      const res = await fetch("/api/ai/diagnose", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code,
-          language,
-          terminal_output: terminalOutput,
-          task_id: taskId,
-          task_title: taskTitle,
-          task_prompt: taskPrompt,
-          session_id: sessionId,
-          student_id: studentId,
-        }),
+      const data = await api<DiagnoseResult>("/api/ai/diagnose", {
+        code,
+        language,
+        terminal_output: terminalOutput,
+        task_id: taskId,
+        task_title: taskTitle,
+        task_prompt: taskPrompt,
+        session_id: sessionId,
+        student_id: studentId,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.detail || "Could not analyze code right now.");
-      }
-      setDiag(data as DiagnoseResult);
+      setDiag(data);
       setHintsShown(0);
     } catch (err) {
       setDiagError(err instanceof Error ? err.message : "Failed to check code.");
@@ -133,20 +122,14 @@ export function GemmaMentorPanel({
     setAsking(true);
     setChatError(null);
     try {
-      const res = await fetch("/api/ai/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code,
-          language,
-          terminal_output: terminalOutput,
-          question: q,
-        }),
+      const data = await api<{ reply: string }>("/api/ai/chat", {
+        code,
+        language,
+        terminal_output: terminalOutput,
+        question: q,
+        session_id: sessionId,
+        student_id: studentId,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.detail || "Could not reach Gemma right now.");
-      }
       setMessages((prev) => [...prev, { role: "gemma", text: data.reply }]);
     } catch (err) {
       setChatError(err instanceof Error ? err.message : "Failed to ask Gemma.");

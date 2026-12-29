@@ -85,7 +85,7 @@ const slotKey = (i: number, l: Language) => `${i}:${l}`;
  * swaps the editor state, so each question keeps its code, undo history and
  * caret, and logs focus {target: "question"} out/in on the sessions involved.
  */
-export function Workspace({ studentId, tasks, start = 0, session, openSession, onFinished }: {
+export function Workspace({ studentId, tasks, start = 0, session, openSession, onFinished, disableAI = false }: {
   studentId: string;
   tasks: Task[];
   start?: number;
@@ -94,6 +94,7 @@ export function Workspace({ studentId, tasks, start = 0, session, openSession, o
   /** starts the session for another question of the sitting, or (any-language competitions) another language */
   openSession?: (task: Task, language?: Language) => Promise<LiveSession>;
   onFinished: (summary: SessionSummary) => void;
+  disableAI?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const stdin = useRef<HTMLTextAreaElement>(null);
@@ -666,6 +667,16 @@ export function Workspace({ studentId, tasks, start = 0, session, openSession, o
                       caretlab-terminal · {language}
                     </span>
                   </div>
+                  <div className="border-b border-white/10 bg-black/20 px-3.5 py-2">
+                    <textarea
+                      ref={stdin}
+                      defaultValue={task.sample_input ?? ""}
+                      rows={2}
+                      placeholder="Program input (stdin) — optional..."
+                      aria-label="Program standard input"
+                      className="w-full resize-none bg-transparent font-mono text-xs text-[#d6edea] placeholder:text-[#6f938e] focus:outline-none"
+                    />
+                  </div>
                   <div className="relative min-h-0 flex-1">
                     {running && (
                       <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden">
@@ -738,16 +749,20 @@ export function Workspace({ studentId, tasks, start = 0, session, openSession, o
                     {switchError && <p className="mt-1 rounded-md border border-danger/40 px-2 py-1 text-xs text-danger">{switchError}</p>}
                   </nav>
                 )}
-                <GemmaMentorPanel
-                  getCode={() => view.current?.state.doc.toString() ?? ""}
-                  language={language}
-                  terminalOutput={outcome ? JSON.stringify(outcome) : ""}
-                  taskId={task.id}
-                  taskTitle={task.title}
-                  taskPrompt={task.prompt}
-                  sessionId={sessionId}
-                  studentId={studentId}
-                />
+                {!disableAI && !competing && (
+                  <GemmaMentorPanel
+                    key={sessionId}
+                    getCode={() => view.current?.state.doc.toString() ?? ""}
+                    language={language}
+                    terminalOutput={outcome?.text ?? ""}
+                    hasError={Boolean(outcome?.failed)}
+                    taskId={task.id}
+                    taskTitle={task.title}
+                    taskPrompt={task.prompt}
+                    sessionId={sessionId}
+                    studentId={studentId}
+                  />
+                )}
                 <div className="mt-5 border-t border-border pt-4" />
                 <p className="text-xs font-medium text-accent">
                   {learning ? `${task.lab_title} · lesson ${active + 1} of ${tasks.length}`

@@ -151,7 +151,7 @@ def erase_student(db: Database, student_id: str) -> dict[str, int]:
             if table in have and ids:
                 n[table] = conn.execute(f"DELETE FROM {table} WHERE session_id IN ({marks})", ids).rowcount
         n["sessions"] = conn.execute("DELETE FROM sessions WHERE student_id = ?", (student_id,)).rowcount
-        for table in ("competition_players", "lab_students"):
+        for table in ("competition_players", "lab_students", "ai_checks", "ai_drills"):
             if table in have:
                 n[table] = conn.execute(f"DELETE FROM {table} WHERE student_id = ?", (student_id,)).rowcount
         if "users" in have:

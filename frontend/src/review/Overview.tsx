@@ -12,7 +12,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { Badge, Button, Card, Page, PageHeader, cn } from "../ui";
-import { AuthError, get, type LabSessionRow, type SessionSummary, type StudentRow } from "./api";
+import { AuthError, get, send, type LabSessionRow, type SessionSummary, type StudentRow } from "./api";
 import { ChannelTag, CountUp, Skeleton, Spark } from "./bits";
 import { clock, dayKey, dayTime, span, TASKS } from "./format";
 import { href } from "../routes";
@@ -91,10 +91,8 @@ export function Overview({ labId, day, onAuthLost }: { labId?: string; day?: str
   const [loadingReteach, setLoadingReteach] = useState(false);
 
   const loadWeaknesses = useCallback(() => {
-    fetch("/api/ai/weaknesses")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: WeaknessesPayload | null) => {
-        if (!d) return;
+    get<WeaknessesPayload>("/api/ai/weaknesses")
+      .then((d) => {
         setWeaknesses(d);
         setSelectedId((prev) => {
           if (prev && d.recent.some((item) => item.id === prev)) return prev;
@@ -179,18 +177,12 @@ export function Overview({ labId, day, onAuthLost }: { labId?: string; day?: str
     setDraftingGrade(true);
     setGradeNotice(null);
     try {
-      const res = await fetch("/api/ai/draft-grade", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code_text: activeCheck.codeText,
-          terminal_output: activeCheck.terminalOutput,
-          mistake_type: activeCheck.mistakeType,
-          summary: activeCheck.summary,
-        }),
+      const d = await send<{ suggestedScore: number; feedback: string }>("POST", "/api/ai/draft-grade", {
+        code_text: activeCheck.codeText,
+        terminal_output: activeCheck.terminalOutput,
+        mistake_type: activeCheck.mistakeType,
+        summary: activeCheck.summary,
       });
-      const d = await res.json();
-      if (!res.ok) throw new Error(d.detail || `HTTP ${res.status}`);
       setGradeScore(String(d.suggestedScore));
       setGradeFeedback(d.feedback);
       setGradeNotice("AI draft ready");
@@ -205,17 +197,18 @@ export function Overview({ labId, day, onAuthLost }: { labId?: string; day?: str
     if (!topWeakness || !weaknesses || loadingReteach) return;
     setLoadingReteach(true);
     try {
-      const res = await fetch("/api/ai/reteach-plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          top_mistake: topWeakness.type,
-          count: topWeakness.count,
-          total: weaknesses.total,
-        }),
+      const d = await send<{
+        title: string;
+        explanation: string;
+        exampleBefore: string;
+        exampleAfter: string;
+        takeaway: string;
+      }>("POST", "/api/ai/reteach-plan", {
+        top_mistake: topWeakness.type,
+        count: topWeakness.count,
+        total: weaknesses.total,
       });
-      const d = await res.json();
-      if (res.ok) setReteachPlan(d);
+      setReteachPlan(d);
     } finally {
       setLoadingReteach(false);
     }
@@ -227,16 +220,11 @@ export function Overview({ labId, day, onAuthLost }: { labId?: string; day?: str
     setSavingGrade(true);
     setGradeNotice(null);
     try {
-      const res = await fetch("/api/ai/grade", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: activeCheck.id,
-          score: parsed,
-          feedback: gradeFeedback.trim(),
-        }),
+      await send("POST", "/api/ai/grade", {
+        id: activeCheck.id,
+        score: parsed,
+        feedback: gradeFeedback.trim(),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setGradeNotice("Saved");
       loadWeaknesses();
     } catch (e) {
