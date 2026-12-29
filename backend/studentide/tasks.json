@@ -1,0 +1,98 @@
+[
+  {
+    "id": "warmup-fizzbuzz",
+    "language": "python",
+    "title": "Warm-up: FizzBuzz",
+    "prompt": "Read an integer n from input. For each number from 1 to n print \"Fizz\" if it is divisible by 3, \"Buzz\" if divisible by 5, \"FizzBuzz\" if divisible by both, and the number otherwise.",
+    "starter_code": "n = int(input())\nfor i in range(1, n + 1):\n    pass\n",
+    "sample_input": "15"
+  },
+  {
+    "id": "word-frequency",
+    "language": "python",
+    "title": "Word frequency",
+    "prompt": "Read one line of text. Print each distinct word (lower-cased, punctuation stripped) with its count, most frequent first; break ties alphabetically.",
+    "starter_code": "line = input()\n",
+    "sample_input": "The cat and the hat. And the bat!"
+  },
+  {
+    "id": "py-two-sum",
+    "language": "python",
+    "title": "Two Sum (Hash Map)",
+    "prompt": "Given a list of integers and a target sum, print the 0-based indices of the two numbers that add up to target.",
+    "starter_code": "nums = [2, 7, 11, 15]\ntarget = 9\n# Find indices\n",
+    "sample_input": ""
+  },
+  {
+    "id": "free",
+    "language": "python",
+    "title": "Free practice (Python)",
+    "prompt": "Write any Python program you like.",
+    "starter_code": "",
+    "sample_input": ""
+  },
+  {
+    "id": "js-sum-even",
+    "language": "javascript",
+    "title": "Sum Even Numbers",
+    "prompt": "Write a function sumEven(nums) that returns the sum of all even integers in an array.",
+    "starter_code": "function sumEven(nums) {\n  let total = 0;\n  for (let i = 0; i < nums.length; i++) {\n    // add even numbers\n  }\n  return total;\n}\nconsole.log(sumEven([1, 2, 3, 4, 5, 6]));\n",
+    "sample_input": ""
+  },
+  {
+    "id": "js-palindrome",
+    "language": "javascript",
+    "title": "Palindrome Checker",
+    "prompt": "Return true if a string reads the same forward and backward (ignoring spaces and case), false otherwise.",
+    "starter_code": "function isPalindrome(str) {\n  // implement check\n}\nconsole.log(isPalindrome(\"Race car\"));\n",
+    "sample_input": ""
+  },
+  {
+    "id": "js-free",
+    "language": "javascript",
+    "title": "Free practice (JavaScript)",
+    "prompt": "Write any JavaScript (Node) program you like.",
+    "starter_code": "",
+    "sample_input": ""
+  },
+  {
+    "id": "cpp-binary-search",
+    "language": "cpp",
+    "title": "Binary Search",
+    "prompt": "Implement binary search on a sorted vector<int> to return the index of target, or -1 if not found.",
+    "starter_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint binarySearch(const vector<int>& arr, int target) {\n  int lo = 0, hi = (int)arr.size() - 1;\n  // search loop\n  return -1;\n}\n\nint main() {\n  vector<int> v = {1, 3, 5, 7, 9};\n  cout << binarySearch(v, 7) << endl;\n  return 0;\n}\n",
+    "sample_input": ""
+  },
+  {
+    "id": "cpp-reverse-array",
+    "language": "cpp",
+    "title": "Reverse Array In-Place",
+    "prompt": "Reverse an array of integers in-place using two pointers and print the result.",
+    "starter_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n  vector<int> v = {10, 20, 30, 40};\n  // swap with two pointers\n  return 0;\n}\n",
+    "sample_input": ""
+  },
+  {
+    "id": "cpp-free",
+    "language": "cpp",
+    "title": "Free practice (C++)",
+    "prompt": "Write any C++ program you like.",
+    "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n  return 0;\n}\n",
+    "sample_input": ""
+  },
+  {
+    "id": "java-factorial",
+    "language": "java",
+    "title": "Recursive Factorial",
+    "prompt": "Write a recursive method factorial(int n) and print factorial(5).",
+    "starter_code": "public class Main {\n  static long factorial(int n) {\n    // base case + recursive step\n    return 1;\n  }\n  public static void main(String[] args) {\n    System.out.println(factorial(5));\n  }\n}\n",
+    "sample_input": ""
+  },
+  {
+    "id": "java-anagram",
+    "language": "java",
+    "title": "Anagram Checker",
+    "prompt": "Check whether two strings are anagrams of each other and print true or false.",
+    "starter_code": "public class Main {\n  static boolean isAnagram(String a, String b) {\n    return false;\n  }\n  public static void main(String[] args) {\n    System.out.println(isAnagram(\"listen\", \"silent\"));\n  }\n}\n",
+    "sample_input": ""
+  }
+]
