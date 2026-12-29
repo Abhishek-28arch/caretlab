@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-ssr
+.dev.vars
+.wrangler
+.env*
+*.local
+logs
+*.log
+npm-debug.log*
+.DS_Store
